@@ -30,17 +30,17 @@ export const events: ChurchEvent[] = [
   //   location: "1, Jolaosho street, Alagbado, Lagos",
   //   category: "Fasting & Prayer",
   // },
-  {
-    id: "e-03",
-    slug: "event-name-03",
-    title: "Cross over service",
-    description:
-      "A special service to mark the end of the year and the beginning of the new year",
-    startsAt: "2026-12-31T22:00:00+01:00",
-    endsAt: "2027-01-01T02:00:00+01:00",
-    venue: "CAC Citadel of Grace",
-    location: "1, Jolaosho street, Alagbado, Lagos",
-  },
+  // {
+  //   id: "e-03",
+  //   slug: "event-name-03",
+  //   title: "Cross over service",
+  //   description:
+  //     "A special service to mark the end of the year and the beginning of the new year",
+  //   startsAt: "2026-12-31T22:00:00+01:00",
+  //   endsAt: "2027-01-01T02:00:00+01:00",
+  //   venue: "CAC Citadel of Grace",
+  //   location: "1, Jolaosho street, Alagbado, Lagos",
+  // },
 ];
 
 export function getUpcomingEvents(limit = 3): ChurchEvent[] {
