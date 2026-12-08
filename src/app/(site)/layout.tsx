@@ -5,6 +5,15 @@ import { SmoothScroll } from "@/components/site/smooth-scroll";
 import { organizationJsonLd } from "@/lib/jsonld";
 
 /**
+ * Pages in this layout render "upcoming" and "past" from the current date (the
+ * footer's next-up line, the events page). Without a revalidate window the HTML
+ * would be frozen at build time and an event would stay "upcoming" for weeks,
+ * so every page under this layout refreshes hourly. CMS edits still land
+ * immediately through the `/api/revalidate` tag webhook.
+ */
+export const revalidate = 3600;
+
+/**
  * Public site layout.
  *
  * Everything the church website needs on every page — navigation, footer,

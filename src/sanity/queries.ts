@@ -39,6 +39,7 @@ const eventFields = /* groq */ `
   isMultiDay,
   dailySchedule,
   bannerImage,
+  gallery,
   details
 `;
 

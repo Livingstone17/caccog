@@ -6,6 +6,8 @@ import type { ChurchEvent } from "@/content/types";
 import { formatEventRange } from "@/lib/format";
 import { downloadIcs } from "./add-to-calendar";
 import { cn, isPlaceholder } from "@/lib/utils";
+import { isPastEvent, splitByTime } from "@/lib/events";
+import { ThisWeekBadge } from "./this-week-badge";
 
 function monthKey(iso: string) {
   return iso.slice(0, 7);
@@ -69,23 +71,92 @@ function DailyScheduleNote({ event }: { event: ChurchEvent }) {
   );
 }
 
-export function EventExplorer({ events }: { events: ChurchEvent[] }) {
+function EventRow({
+  event,
+  now,
+  past = false,
+}: {
+  event: ChurchEvent;
+  now: number;
+  past?: boolean;
+}) {
+  return (
+    <Link
+      href={`/events/${event.slug}`}
+      className={cn(
+        "group flex flex-col gap-3 border border-white/10 p-6 transition-colors duration-700 md:flex-row md:items-center md:gap-8",
+        past
+          ? "bg-charcoal/30 hover:border-white/25 hover:bg-charcoal/50"
+          : "bg-charcoal/40 hover:border-orange/45 hover:bg-charcoal/70",
+      )}
+    >
+      <div className="md:w-56">
+        <p className={cn("text-sm", past ? "text-white/55" : "text-orange")}>
+          {formatEventRange(event.startsAt, event.endsAt)}
+        </p>
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          {!past && <ThisWeekBadge event={event} now={now} />}
+          {event.isMultiDay && <MultiDayBadge />}
+        </div>
+      </div>
+      <div className={cn("flex-1", past && "opacity-70")}>
+        <h3
+          className={cn(
+            "font-display text-xl font-normal transition-colors duration-500 md:text-2xl",
+            past ? "text-white/75" : "text-white group-hover:text-ember",
+          )}
+        >
+          {isPlaceholder(event.title) ? (
+            <span className="placeholder-chip">{event.title}</span>
+          ) : (
+            event.title
+          )}
+        </h3>
+        <p className="text-muted mt-1 text-sm">
+          {isPlaceholder(event.venue) ? (
+            <span className="placeholder-chip">{event.venue}</span>
+          ) : (
+            event.venue
+          )}
+        </p>
+        <DailyScheduleNote event={event} />
+      </div>
+      {past ? (
+        <span className="self-start border border-white/20 px-2 py-0.5 text-[0.6rem] tracking-[0.2em] text-white/50 uppercase md:self-center">
+          Past
+        </span>
+      ) : (
+        <span
+          className="text-orange transition-transform duration-500 group-hover:translate-x-1.5"
+          aria-hidden
+        >
+          →
+        </span>
+      )}
+    </Link>
+  );
+}
+
+export function EventExplorer({ events, now }: { events: ChurchEvent[]; now: number }) {
+  const { upcoming, past } = useMemo(() => splitByTime(events, now), [events, now]);
   const months = useMemo(
-    () => [...new Set(events.map((e) => monthKey(e.startsAt)))],
-    [events],
+    () => [...new Set(upcoming.map((e) => monthKey(e.startsAt)))],
+    [upcoming],
   );
   const [view, setView] = useState<"list" | "month">("list");
-  const [cursor, setCursor] = useState(months[0] ?? monthKey(new Date().toISOString()));
+  const [cursor, setCursor] = useState(
+    months[0] ?? monthKey(new Date(now).toISOString()),
+  );
   const [selectedDay, setSelectedDay] = useState<number | null>(null);
 
   const byMonth = useMemo(() => {
     const map = new Map<string, ChurchEvent[]>();
-    for (const e of events) {
+    for (const e of upcoming) {
       const key = monthKey(e.startsAt);
       map.set(key, [...(map.get(key) ?? []), e]);
     }
     return map;
-  }, [events]);
+  }, [upcoming]);
 
   const cells = useCalendarGrid(cursor);
 
@@ -121,12 +192,27 @@ export function EventExplorer({ events }: { events: ChurchEvent[] }) {
           ))}
         </div>
         <p className="text-xs tracking-[0.2em] text-white/50 uppercase">
-          {events.length} upcoming
+          {upcoming.length} upcoming
+          {past.length > 0 && (
+            <span className="text-white/35"> · {past.length} past</span>
+          )}
         </p>
       </div>
 
       {view === "list" ? (
         <div className="mt-10 space-y-12">
+          {upcoming.length === 0 && (
+            <div className="border border-white/10 bg-charcoal/40 p-6 md:p-8">
+              <p className="font-display text-xl font-normal text-white">
+                Nothing on the calendar just yet
+              </p>
+              <p className="text-muted mt-2 max-w-prose text-sm leading-relaxed">
+                New programmes are announced here as soon as they are confirmed. The
+                services on our weekly schedule run every week in the meantime.
+              </p>
+            </div>
+          )}
+
           {[...byMonth.entries()].map(([key, list]) => (
             <div key={key}>
               <h2 className="font-display text-ember mb-5 flex items-center gap-4 text-2xl font-light">
@@ -136,45 +222,36 @@ export function EventExplorer({ events }: { events: ChurchEvent[] }) {
               <ul className="space-y-5">
                 {list.map((event) => (
                   <li key={event.id}>
-                    <Link
-                      href={`/events/${event.slug}`}
-                      className="group bg-charcoal/40 hover:border-orange/45 hover:bg-charcoal/70 flex flex-col gap-3 border border-white/10 p-6 transition-colors duration-700 md:flex-row md:items-center md:gap-8"
-                    >
-                      <div className="md:w-56">
-                        <p className="text-orange text-sm">
-                          {formatEventRange(event.startsAt, event.endsAt)}
-                        </p>
-                        {event.isMultiDay && <MultiDayBadge />}
-                      </div>
-                      <div className="flex-1">
-                        <h3 className="font-display group-hover:text-ember text-xl font-normal text-white transition-colors duration-500 md:text-2xl">
-                          {isPlaceholder(event.title) ? (
-                            <span className="placeholder-chip">{event.title}</span>
-                          ) : (
-                            event.title
-                          )}
-                        </h3>
-                        <p className="text-muted mt-1 text-sm">
-                          {isPlaceholder(event.venue) ? (
-                            <span className="placeholder-chip">{event.venue}</span>
-                          ) : (
-                            event.venue
-                          )}
-                        </p>
-                        <DailyScheduleNote event={event} />
-                      </div>
-                      <span
-                        className="text-orange transition-transform duration-500 group-hover:translate-x-1.5"
-                        aria-hidden
-                      >
-                        →
-                      </span>
-                    </Link>
+                    <EventRow event={event} now={now} />
                   </li>
                 ))}
               </ul>
             </div>
           ))}
+
+          {past.length > 0 && (
+            <section
+              aria-labelledby="past-programs"
+              className="border-t border-white/10 pt-10"
+            >
+              <h2
+                id="past-programs"
+                className="font-display text-2xl font-light text-white/70"
+              >
+                Past programs
+              </h2>
+              <p className="text-muted mt-2 mb-6 max-w-prose text-sm leading-relaxed">
+                Already held — kept here so the details stay easy to find.
+              </p>
+              <ul className="space-y-5">
+                {past.map((event) => (
+                  <li key={event.id}>
+                    <EventRow event={event} now={now} past />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
         </div>
       ) : (
         <div className="mt-10 grid gap-8 lg:grid-cols-[1.3fr_1fr]">
@@ -214,7 +291,9 @@ export function EventExplorer({ events }: { events: ChurchEvent[] }) {
 
             <div className="grid grid-cols-7 gap-1">
               {cells.map((day, i) => {
-                const has = day ? eventsOnDay(day).length > 0 : false;
+                const dayEvents = day ? eventsOnDay(day) : [];
+                const has = dayEvents.length > 0;
+                const onlyPast = has && dayEvents.every((e) => isPastEvent(e, now));
                 const active = day !== null && selectedDay === day;
                 return (
                   <button
@@ -227,15 +306,25 @@ export function EventExplorer({ events }: { events: ChurchEvent[] }) {
                       !day && "border-transparent",
                       day && !has && "border-white/8 text-white/45",
                       has &&
+                        !onlyPast &&
                         "border-orange/40 hover:bg-orange/15 cursor-pointer text-white",
+                      onlyPast &&
+                        "cursor-pointer border-white/15 text-white/55 hover:bg-white/5",
                       active && "bg-orange/25 border-orange text-ember",
                     )}
-                    aria-label={day ? `${day}${has ? " — has events" : ""}` : undefined}
+                    aria-label={
+                      day
+                        ? `${day}${has ? (onlyPast ? " — past event" : " — has events") : ""}`
+                        : undefined
+                    }
                   >
                     {day}
                     {has && (
                       <span
-                        className="bg-orange absolute bottom-1.5 size-1 rounded-full"
+                        className={cn(
+                          "absolute bottom-1.5 size-1 rounded-full",
+                          onlyPast ? "bg-white/40" : "bg-orange",
+                        )}
                         aria-hidden
                       />
                     )}
@@ -261,34 +350,64 @@ export function EventExplorer({ events }: { events: ChurchEvent[] }) {
               </p>
             )}
             <ul className="space-y-4">
-              {selectedEvents.map((event) => (
-                <li key={event.id} className="border-orange/30 bg-charcoal/50 border p-5">
-                  <p className="text-orange text-xs">
-                    {formatEventRange(event.startsAt, event.endsAt)}
-                  </p>
-                  {event.isMultiDay && <MultiDayBadge />}
-                  <h3 className="font-display mt-2 text-lg font-normal text-white">
-                    {event.title}
-                  </h3>
-                  <p className="text-muted mt-1 text-sm">{event.venue}</p>
-                  <DailyScheduleNote event={event} />
-                  <div className="mt-4 flex flex-wrap gap-3">
-                    <Link
-                      href={`/events/${event.slug}`}
-                      className="text-orange hover:text-ember text-xs tracking-[0.2em] uppercase"
+              {selectedEvents.map((event) => {
+                const past = isPastEvent(event, now);
+                return (
+                  <li
+                    key={event.id}
+                    className={cn(
+                      "border p-5",
+                      past
+                        ? "bg-charcoal/30 border-white/10"
+                        : "border-orange/30 bg-charcoal/50",
+                    )}
+                  >
+                    <p className={cn("text-xs", past ? "text-white/55" : "text-orange")}>
+                      {formatEventRange(event.startsAt, event.endsAt)}
+                    </p>
+                    <div className="mt-2 flex flex-wrap items-center gap-2">
+                      {!past && <ThisWeekBadge event={event} now={now} />}
+                      {event.isMultiDay && <MultiDayBadge />}
+                    </div>
+                    <h3
+                      className={cn(
+                        "font-display mt-2 text-lg font-normal",
+                        past ? "text-white/75" : "text-white",
+                      )}
                     >
-                      Details →
-                    </Link>
-                    <button
-                      type="button"
-                      onClick={() => downloadIcs(event)}
-                      className="hover:text-ember text-xs tracking-[0.2em] text-white/70 uppercase"
-                    >
-                      Add to calendar
-                    </button>
-                  </div>
-                </li>
-              ))}
+                      {event.title}
+                    </h3>
+                    <p className="text-muted mt-1 text-sm">{event.venue}</p>
+                    <DailyScheduleNote event={event} />
+                    <div className="mt-4 flex flex-wrap items-center gap-3">
+                      <Link
+                        href={`/events/${event.slug}`}
+                        className={cn(
+                          "text-xs tracking-[0.2em] uppercase",
+                          past
+                            ? "text-white/60 hover:text-white"
+                            : "text-orange hover:text-ember",
+                        )}
+                      >
+                        Details →
+                      </Link>
+                      {past ? (
+                        <span className="border border-white/20 px-2 py-0.5 text-[0.6rem] tracking-[0.2em] text-white/50 uppercase">
+                          Past
+                        </span>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => downloadIcs(event)}
+                          className="hover:text-ember text-xs tracking-[0.2em] text-white/70 uppercase"
+                        >
+                          Add to calendar
+                        </button>
+                      )}
+                    </div>
+                  </li>
+                );
+              })}
             </ul>
           </div>
         </div>

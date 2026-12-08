@@ -71,6 +71,8 @@ export type ChurchEvent = {
   category?: string;
   /** Sanity banner image, already sized for the event page. */
   bannerImageUrl?: string | null;
+  /** Photos from the programme, already sized for the event page gallery. */
+  gallery?: { url: string; alt?: string }[];
 };
 
 // export interface Leader {

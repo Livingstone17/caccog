@@ -5,6 +5,7 @@ import { getLeaders, getMinistries, ourLeaders } from "./ministries";
 import { getAudioMessagesAsSermons, getSermons } from "./sermons";
 import type { ChurchEvent, Leader, Sermon } from "./types";
 import { isSanityConfigured } from "@/sanity/env";
+import { isPastEvent } from "@/lib/events";
 
 export { siteSettings, NAV_LINKS } from "./site";
 export * from "./types";
@@ -112,9 +113,7 @@ export const loadUpcomingEvents = cache(
     const now = Date.now();
     const events = await loadEvents();
 
-    return events
-      .filter((event) => new Date(event.endsAt ?? event.startsAt).getTime() >= now)
-      .slice(0, limit);
+    return events.filter((event) => !isPastEvent(event, now)).slice(0, limit);
   },
 );
 

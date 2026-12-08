@@ -13,6 +13,9 @@ export const metadata: Metadata = pageMetadata("/events", {
 
 export default async function EventsPage() {
   const events = await loadEvents();
+  // Resolved on the server so the upcoming/past split is identical on first
+  // paint and after hydration (no date-dependent flicker).
+  const now = Date.now();
 
   return (
     <>
@@ -22,7 +25,7 @@ export default async function EventsPage() {
         intro="Gatherings, special services and everything happening in the life of the church."
       />
       <Section id="events-list" align="left">
-        <EventExplorer events={events} />
+        <EventExplorer events={events} now={now} />
       </Section>
     </>
   );

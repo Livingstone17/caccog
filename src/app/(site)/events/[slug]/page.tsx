@@ -6,10 +6,14 @@ import { Section } from "@/components/ui/section";
 import { Reveal } from "@/components/ui/reveal";
 import { ButtonLink } from "@/components/ui/button";
 import { AddToCalendarButton } from "@/components/events/add-to-calendar";
+import { ThisWeekBadge } from "@/components/events/this-week-badge";
+import { PastGallery } from "@/components/events/past-gallery";
+import { EventGallery } from "@/components/events/event-gallery";
 import { ShareBar } from "@/components/shared/share-bar";
 import { loadEventBySlug, loadEvents } from "@/content";
 import { siteSettings } from "@/content/site";
 import { formatDate, formatEventRange } from "@/lib/format";
+import { isPastEvent } from "@/lib/events";
 import { eventJsonLd } from "@/lib/jsonld";
 import { pageMetadata } from "@/lib/metadata";
 import { isPlaceholder } from "@/lib/utils";
@@ -46,6 +50,10 @@ export default async function EventPage(props: PageProps<"/events/[slug]">) {
 
   const hasDirections = Boolean(siteSettings.directionsUrl);
   const shareUrl = `${siteUrl}/events/${event.slug}`;
+  const now = Date.now();
+  const past = isPastEvent(event, now);
+  // Only loaded for a finished programme; upcoming pages skip the query entirely.
+  const allEvents = past ? await loadEvents() : [];
 
   return (
     <>
@@ -86,10 +94,19 @@ export default async function EventPage(props: PageProps<"/events/[slug]">) {
               <p className="font-display text-ember mt-3 text-2xl font-light">
                 {formatEventRange(event.startsAt, event.endsAt)}
               </p>
-              {event.isMultiDay ? (
-                <span className="text-orange/80 border-orange/40 mt-2 inline-block border px-2 py-0.5 text-[0.6rem] tracking-[0.2em] uppercase">
-                  Multi-day
-                </span>
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                {!past && <ThisWeekBadge event={event} now={now} />}
+                {event.isMultiDay ? (
+                  <span className="text-orange/80 border-orange/40 inline-block border px-2 py-0.5 text-[0.6rem] tracking-[0.2em] uppercase">
+                    Multi-day
+                  </span>
+                ) : null}
+              </div>
+              {past ? (
+                <p className="text-muted mt-3 text-sm leading-relaxed">
+                  This programme has already taken place — the details are kept here for
+                  reference.
+                </p>
               ) : null}
               {event.dailySchedule ? (
                 <p className="text-muted mt-3 text-sm leading-relaxed">
@@ -115,7 +132,7 @@ export default async function EventPage(props: PageProps<"/events/[slug]">) {
               </p>
 
               <div className="mt-9 flex flex-wrap gap-3">
-                <AddToCalendarButton event={event} />
+                {!past && <AddToCalendarButton event={event} />}
                 {hasDirections ? (
                   <ButtonLink href={siteSettings.directionsUrl} variant="ghost" external>
                     Get directions
@@ -148,6 +165,12 @@ export default async function EventPage(props: PageProps<"/events/[slug]">) {
             </div>
           </Reveal>
         </div>
+
+        <EventGallery photos={event.gallery ?? []} />
+
+        {past && (
+          <PastGallery events={allEvents} currentId={event.id} now={now} />
+        )}
       </Section>
     </>
   );

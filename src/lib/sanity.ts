@@ -100,6 +100,19 @@ interface RawEvent {
   dailySchedule?: string;
   details?: PortableTextBlock[];
   bannerImage?: SanityImageSource;
+  gallery?: (SanityImageSource & { alt?: string })[];
+}
+
+/** Gallery photos at a size that stays sharp in the event page grid. */
+function mapGallery(images: RawEvent["gallery"]): { url: string; alt?: string }[] {
+  const photos: { url: string; alt?: string }[] = [];
+
+  for (const image of images ?? []) {
+    const url = imageUrl(image, { width: 1400 });
+    if (url) photos.push({ url, alt: image.alt || undefined });
+  }
+
+  return photos;
 }
 
 function mapEvent(row: RawEvent): ChurchEvent {
@@ -117,6 +130,7 @@ function mapEvent(row: RawEvent): ChurchEvent {
     location: row.location ?? "",
     category: row.category,
     bannerImageUrl: imageUrl(row.bannerImage, { width: 1600, height: 900 }),
+    gallery: mapGallery(row.gallery),
   };
 }
 

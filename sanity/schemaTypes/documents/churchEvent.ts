@@ -1,4 +1,4 @@
-import { defineField, defineType } from "sanity";
+import { defineArrayMember, defineField, defineType } from "sanity";
 
 /**
  * A church event or service. Upcoming events appear on /events, the home page
@@ -64,6 +64,28 @@ export const churchEvent = defineType({
           title: "Alternative text",
           type: "string",
           description: "Describes the image for screen readers.",
+        }),
+      ],
+    }),
+    defineField({
+      name: "gallery",
+      title: "Photo gallery",
+      type: "array",
+      description:
+        "Photos from the programme — shown as a gallery on the event page. The first photo leads.",
+      of: [
+        defineArrayMember({
+          type: "image",
+          name: "photo",
+          options: { hotspot: true },
+          fields: [
+            defineField({
+              name: "alt",
+              title: "Alternative text",
+              type: "string",
+              description: "Describes the photo for screen readers and search engines.",
+            }),
+          ],
         }),
       ],
     }),

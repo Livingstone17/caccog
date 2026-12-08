@@ -3,6 +3,7 @@ import type { ChurchEvent, Sermon } from "@/content/types";
 import { formatEventRange, formatShortDate } from "@/lib/format";
 import { cn, isPlaceholder } from "@/lib/utils";
 import { Reveal } from "@/components/ui/reveal";
+import { ThisWeekBadge } from "@/components/events/this-week-badge";
 
 export function SermonCard({ sermon }: { sermon: Sermon }) {
   return (
@@ -67,6 +68,7 @@ export function EventCard({ event, index = 0 }: { event: ChurchEvent; index?: nu
           </span>
         </div>
         <div className="min-w-0 flex-1">
+          <ThisWeekBadge event={event} className="mb-2" />
           <h3 className="font-display group-hover:text-ember text-xl leading-snug font-normal text-white transition-colors duration-500 md:text-2xl">
             {isPlaceholder(event.title) ? (
               <span className="placeholder-chip">{event.title}</span>

@@ -6,6 +6,7 @@ import { loadUpcomingEvents } from "@/content";
 // Newsletter signup is paused until a real provider (Brevo list) is supplied —
 // uncomment this import together with the block in the footer below.
 // import { NewsletterForm } from "@/components/site/newsletter-form";
+import { formatShortDate } from "@/lib/format";
 import { isPlaceholder } from "@/lib/utils";
 
 function SocialIcon({
@@ -60,7 +61,7 @@ function SocialIcon({
 }
 
 export async function Footer() {
-  const upcoming = await loadUpcomingEvents(2);
+  const [nextEvent] = await loadUpcomingEvents(1);
 
   return (
     <footer className="grain bg-charcoal/40 relative border-t border-white/10">
@@ -148,13 +149,20 @@ export async function Footer() {
                 {siteSettings.phone}
               </span>
             </span>
-            <span className="block text-white/60">
-              {upcoming.length > 0 && (
-                <>
-                  Next up: <span className="text-orange">{upcoming[0].title}</span>
-                </>
-              )}
-            </span>
+            {nextEvent && (
+              <span className="block text-white/60">
+                Next up:{" "}
+                <Link
+                  href={`/events/${nextEvent.slug}`}
+                  className="text-orange hover:text-ember transition-colors duration-500"
+                >
+                  {nextEvent.title}
+                </Link>
+                <span className="mt-1 block text-xs text-white/45">
+                  {formatShortDate(nextEvent.startsAt)}
+                </span>
+              </span>
+            )}
           </address>
         </div>
       </div>
