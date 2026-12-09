@@ -172,7 +172,7 @@ export async function Footer() {
           <p>
             © {new Date().getFullYear()} {siteSettings.fullName}. All rights reserved.
           </p>
-          <div className="flex items-center gap-5">
+          {/* <div className="flex items-center gap-5">
             <Link href="/privacy" className="hover:text-white/80">
               Privacy
             </Link>
@@ -180,7 +180,7 @@ export async function Footer() {
               Built with grace by{" "}
               <span className="text-white/60">Phos Creations Hub</span>
             </span>
-          </div>
+          </div> */}
         </div>
       </div>
     </footer>
