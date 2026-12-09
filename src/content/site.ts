@@ -37,7 +37,7 @@ export const siteSettings = {
   /** Two numbers, spaced so the line can wrap on narrow screens. */
   phone: "+234 703 528 2112, +234 806 896 4853",
   whatsappNumber: "+2348068964853",
-  email: "Caccog222000@gmail.com",
+  email: "caccog222000@gmail.com",
 
   /** Coordinates used to build the map embed and directions links below. */
   geo: coords,
@@ -73,8 +73,7 @@ export const siteSettings = {
     /** Label for the external watch button — change together with watchUrl. */
     watchLabel: "Watch on Facebook",
     /** Streaming schedule note shown under the player. */
-    scheduleNote:
-      "Streaming schedule — Every Sunday service streams live — 7am",
+    scheduleNote: "Streaming schedule — Every Sunday service streams live — 7am",
   },
 
   serviceTimes: [
