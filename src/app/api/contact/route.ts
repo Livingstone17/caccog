@@ -73,11 +73,39 @@ export async function POST(request: NextRequest) {
 
   // Preferred inbox → the church's published address → the sender. The last hop
   // only exists so a half-configured deploy never silently swallows a message.
+  // const configuredInbox = process.env.CONTACT_INBOX_EMAIL?.trim();
+  // const inbox =
+  //   configuredInbox && configuredInbox.includes("@") ? configuredInbox : null;
+  // const publishedEmail = isPlaceholder(siteSettings.email) ? null : siteSettings.email;
+  // const recipients = inbox ?? publishedEmail ?? email;
   const configuredInbox = process.env.CONTACT_INBOX_EMAIL?.trim();
-  const inbox =
-    configuredInbox && configuredInbox.includes("@") ? configuredInbox : null;
-  const publishedEmail = isPlaceholder(siteSettings.email) ? null : siteSettings.email;
-  const recipients = inbox ?? publishedEmail ?? email;
+
+const inbox =
+  configuredInbox && configuredInbox.includes("@")
+    ? configuredInbox
+    : null;
+
+const publishedEmail = isPlaceholder(siteSettings.email)
+  ? null
+  : siteSettings.email;
+
+const recipients = inbox ?? publishedEmail;
+
+if (!recipients) {
+  console.error(
+    "[contact] No church recipient email is configured."
+  );
+
+  return NextResponse.json(
+    {
+      ok: false,
+      error: "We cannot receive messages at the moment. Please contact the church directly.",
+    },
+    { status: 503 },
+  );
+}
+
+  
 
   if (!inbox) {
     console.warn(

@@ -25,7 +25,8 @@ const boundedText = (max: number, min = 1) => z.string().trim().min(min).max(max
 /** Honeypot: bots fill this, humans never see it. */
 const honeypot = z.string().max(200).optional();
 
-const contactTopic = z.enum(["contact", "prayer"]).catch("contact");
+// const contactTopic = z.enum(["contact", "prayer"]).catch("contact");
+const contactTopic = z.enum(["contact", "prayer", "give", "event", "other"]).catch("contact");
 
 export const contactSchema = z.object({
   name: boundedText(200),
